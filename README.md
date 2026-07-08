@@ -49,10 +49,6 @@ Of the plugins that can be found here, the Mystery Egg & Story Level System plug
 - Semi-Shift Mode
 > A new battle style based on Clover & Radical Red that allows the player to switch Pokémon without seeing the opponent's next foe.
 
-- Story-based Levels
-> **Requires a new save to properly work.**
-> The level used in battle is linked to a variable that determines the level at which the Pokémon's stats are calculated.
-
 - SV Forfeiting
 > An update to battling that allows the player to forfeit in battle without the need of debug.
 
