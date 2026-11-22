@@ -35,7 +35,7 @@ module NewGamePlus
   def save
     data = {
       name:         $player.name,
-      character_ID: $player.character_ID,
+      #character_ID: $player.character_ID,
       trainer_id:   $player.id,
       money:        $player.money,
       party:        $player.party.map { |pkmn| save_pokemon_data(pkmn) },
@@ -165,7 +165,6 @@ module Game
     __ngplus__start_new
     return if !$game_temp&.ngplus_data
     ng_data = $game_temp.ngplus_data
-    $player.instance_variable_set(:@character_ID, ng_data[:character_ID])
     $player.name  = ng_data[:name]
     $player.money = [ng_data[:money], NewGamePlus::START_MONEY].max
     $player.id    = ng_data[:trainer_id] if NewGamePlus::COPY_PLAYER_ID
@@ -199,81 +198,20 @@ end
 #-------------------------------------------------------------------------------
 # Add "New Game+" option to Load Screen
 #-------------------------------------------------------------------------------
-class PokemonLoadScreen
-  alias __ngplus__pbStartLoadScreen pbStartLoadScreen unless method_defined?(:__ngplus__pbStartLoadScreen)
-
-  def pbStartLoadScreen
-    cmd_continue      = -1
-    cmd_new_game      = -1
-    cmd_new_game_plus = -1
-    cmd_options       = -1
-    cmd_language      = -1
-    cmd_mystery_gift  = -1
-    cmd_debug         = -1
-    cmd_quit          = -1
-    commands = []
-    show_continue = !@save_data.empty?
-    if show_continue
-      commands[cmd_continue = commands.length] = _INTL("Continue")
-      commands[cmd_mystery_gift = commands.length] = _INTL("Mystery Gift") if @save_data[:player].mystery_gift_unlocked
-    end
-    commands[cmd_new_game = commands.length] = _INTL("New Game")
-    commands[cmd_new_game_plus = commands.length] = _INTL("New Game+") if NewGamePlus.valid?
-    commands[cmd_options = commands.length] = _INTL("Options")
-    commands[cmd_language = commands.length] = _INTL("Language") if Settings::LANGUAGES.length >= 2
-    commands[cmd_debug = commands.length] = _INTL("Debug") if $DEBUG
-    commands[cmd_quit = commands.length] = _INTL("Quit Game")
-    map_id = (show_continue) ? @save_data[:map_factory].map.map_id : 0
-    @scene.pbStartScene(commands, show_continue, @save_data[:player], @save_data[:stats], map_id)
-    @scene.pbSetParty(@save_data[:player]) if show_continue
-    @scene.pbStartScene2
-    loop do
-      command = @scene.pbChoose(commands)
-      pbPlayDecisionSE if command != cmd_quit
-      case command
-      when cmd_continue
-        @scene.pbEndScene
-        Game.load(@save_data)
-        return
-      when cmd_new_game
-        @scene.pbEndScene
-        Game.start_new
-        return
-      when cmd_new_game_plus
-        @scene.pbEndScene
-        NewGamePlus.start
-        return
-      when cmd_mystery_gift
-        pbFadeOutIn { pbDownloadMysteryGift(@save_data[:player]) }
-      when cmd_options
-        pbFadeOutIn do
-          scene = PokemonOption_Scene.new
-          screen = PokemonOptionScreen.new(scene)
-          screen.pbStartScreen
-        end
-      when cmd_language
-        @scene.pbEndScene
-        $PokemonSystem.language = pbChooseLanguage
-        MessageTypes.load_message_files(Settings::LANGUAGES[$PokemonSystem.language][1])
-        if show_continue
-          @save_data[:pokemon_system] = $PokemonSystem
-          File.open(SaveData::FILE_PATH, "wb") { |file| Marshal.dump(@save_data, file) }
-        end
-        $scene = pbCallTitle
-        return
-      when cmd_debug
-        pbFadeOutIn { pbDebugMenu(false) }
-      when cmd_quit
-        pbPlayCloseMenuSE
-        @scene.pbEndScene
-        $scene = nil
-        return
-      else
-        pbPlayBuzzerSE
-      end
-    end
-  end
+class UI::Load < UI::BaseScreen
+  ACTIONS.add(:new_game_plus, {
+    :effect => proc { |screen|
+      screen.end_screen
+      NewGamePlus.start
+    }
+  })
 end
+
+MenuHandlers.add(:load_screen, :new_game_plus, {
+  "name"      => _INTL("New Game Plus"),
+  "condition" => proc { |screen| next NewGamePlus.valid? },
+  "order"     => 31
+})
 
 #-------------------------------------------------------------------------------
 # Debug options to save and clear NG+ data
